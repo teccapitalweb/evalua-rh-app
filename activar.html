@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activa tu cuenta · Evalua RH</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230ea5e9'/><path d='M28 52l14 14 30-32' fill='none' stroke='%23ffffff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --base: #f6f8fb;
+      --surface: #ffffff;
+      --accent: #0ea5e9;
+      --accent-press: #0284c7;
+      --text: #0f1622;
+      --muted: #626c7d;
+      --faint: #9aa2b1;
+      --border: #e9ebf0;
+      --bad: #e5484d;
+      --ok: #12a150;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--base);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 34px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 12px 40px rgba(15,22,34,.06);
+      animation: subir .5s ease forwards;
+    }
+    @keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 26px; }
+    .brand__mark {
+      display: inline-grid; place-items: center; width: 32px; height: 32px;
+      border-radius: 9px; background: var(--accent); color: #fff; font-weight: 700;
+    }
+    .brand__name { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; }
+    h1 { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -.01em; }
+    .sub { color: var(--muted); font-size: 14.5px; line-height: 1.55; margin-bottom: 26px; }
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 7px; }
+    input {
+      width: 100%; padding: 12px 14px; font-size: 15px; font-family: inherit;
+      border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,.12); }
+    input::placeholder { color: var(--faint); }
+    .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
+    .btn {
+      width: 100%; padding: 14px; font-size: 15px; font-weight: 700; font-family: inherit;
+      color: #fff; background: var(--accent); border: none; border-radius: 10px; cursor: pointer;
+      margin-top: 8px; transition: transform .15s, box-shadow .15s, background .15s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(14,165,233,.28); background: var(--accent-press); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .msg { font-size: 13.5px; padding: 11px 13px; border-radius: 9px; margin-bottom: 18px; line-height: 1.5; display: none; }
+    .msg--err { display: block; background: #fdecec; color: var(--bad); border: 1px solid #f7caca; }
+    .msg--ok { display: block; background: #e7f6ee; color: var(--ok); border: 1px solid #bfe6cf; }
+    .state { text-align: center; color: var(--muted); font-size: 14.5px; padding: 8px 0; }
+    .spinner {
+      width: 26px; height: 26px; border: 3px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; margin: 0 auto 14px; animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .foot { text-align: center; color: var(--faint); font-size: 12px; margin-top: 22px; }
+    .foot a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <span class="brand__mark">&#10003;</span>
+      <span class="brand__name">Evalua RH</span>
+    </div>
+
+    <!-- Estado de carga inicial (validando token) -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <p class="state">Validando tu invitaci&oacute;n&hellip;</p>
+    </div>
+
+    <!-- Formulario de activación (oculto hasta validar el token) -->
+    <div id="form" style="display:none">
+      <h1>Crea tu cuenta</h1>
+      <p class="sub">Elige tu correo y una contrase&ntilde;a. Con ellos entrar&aacute;s a tu panel de Recursos Humanos.</p>
+      <div id="msg" class="msg"></div>
+      <div class="field">
+        <label for="email">Correo electr&oacute;nico</label>
+        <input id="email" type="email" autocomplete="email" placeholder="tu@empresa.com" />
+      </div>
+      <div class="field">
+        <label for="pass">Contrase&ntilde;a</label>
+        <input id="pass" type="password" autocomplete="new-password" placeholder="M&iacute;nimo 8 caracteres" />
+        <p class="hint">Usa al menos 8 caracteres.</p>
+      </div>
+      <div class="field">
+        <label for="pass2">Repite la contrase&ntilde;a</label>
+        <input id="pass2" type="password" autocomplete="new-password" placeholder="La misma de arriba" />
+      </div>
+      <button id="btn" class="btn">Crear cuenta y entrar</button>
+    </div>
+
+    <!-- Estado de error de token (link inválido/usado) -->
+    <div id="invalid" style="display:none">
+      <h1>Enlace no v&aacute;lido</h1>
+      <p class="sub" id="invalidMsg">Este enlace de activaci&oacute;n no es v&aacute;lido o ya fue usado. Si ya creaste tu cuenta, entra directamente al panel.</p>
+      <a href="panel.html" class="btn" style="display:block;text-align:center;text-decoration:none">Ir al panel</a>
+    </div>
+
+    <p class="foot">&copy; <span id="year"></span> Evalua RH</p>
+  </div>
+
+  <!-- Firebase SDK (mismas versiones que el panel) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    (function () {
+      document.getElementById("year").textContent = new Date().getFullYear();
+      var $ = function (id) { return document.getElementById(id); };
+      var token = new URLSearchParams(location.search).get("token");
+
+      // Sin Firebase no se puede activar (esto solo funciona en la nube).
+      if (!window.FIREBASE_ON || !window.db || !window.auth) {
+        return mostrarInvalido("Este sistema a&uacute;n no est&aacute; conectado a la nube. Contacta a soporte.");
+      }
+      if (!token) {
+        return mostrarInvalido("Falta el c&oacute;digo de activaci&oacute;n en el enlace.");
+      }
+
+      var registro = null;
+
+      // 1) Validar el token contra registros/{token}
+      window.db.collection("registros").doc(token).get().then(function (doc) {
+        if (!doc.exists) return mostrarInvalido();
+        var d = doc.data();
+        if (d.usado) return mostrarInvalido("Este enlace ya fue usado. Entra directamente al panel con tu correo y contrase&ntilde;a.");
+        registro = d;
+        // Prellenar el correo de compra (editable por si quiere otro)
+        if (d.email) $("email").value = d.email;
+        $("loading").style.display = "none";
+        $("form").style.display = "block";
+      }).catch(function (e) {
+        console.error(e);
+        mostrarInvalido("No pudimos validar tu enlace. Revisa tu conexi&oacute;n e intenta de nuevo.");
+      });
+
+      // 2) Crear la cuenta
+      $("btn").addEventListener("click", crearCuenta);
+      ["email", "pass", "pass2"].forEach(function (id) {
+        $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") crearCuenta(); });
+      });
+
+      function crearCuenta() {
+        var email = $("email").value.trim();
+        var pass = $("pass").value;
+        var pass2 = $("pass2").value;
+        limpiarMsg();
+
+        if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("Escribe un correo v&aacute;lido.");
+        if (pass.length < 8) return err("La contrase&ntilde;a debe tener al menos 8 caracteres.");
+        if (pass !== pass2) return err("Las contrase&ntilde;as no coinciden.");
+
+        $("btn").disabled = true;
+        $("btn").textContent = "Creando tu cuenta&hellip;";
+
+        // Crea el usuario en Firebase Auth
+        window.auth.createUserWithEmailAndPassword(email, pass).then(function (cred) {
+          var uid = cred.user.uid;
+          // Liga el usuario a su empresa + marca el token como usado (batch atómico)
+          var batch = window.db.batch();
+          batch.set(window.db.collection("usuarios").doc(uid), {
+            empresaId: registro.empresaId,
+            email: email,
+            rol: "rh",
+            creado: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          batch.update(window.db.collection("registros").doc(token), {
+            usado: true,
+            usadoPor: uid,
+            usadoEn: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          return batch.commit();
+        }).then(function () {
+          ok("&iexcl;Cuenta creada! Entrando a tu panel&hellip;");
+          setTimeout(function () { location.href = "panel.html"; }, 1200);
+        }).catch(function (e) {
+          $("btn").disabled = false;
+          $("btn").textContent = "Crear cuenta y entrar";
+          if (e.code === "auth/email-already-in-use") return err("Ese correo ya tiene una cuenta. Entra directamente al panel.");
+          if (e.code === "auth/weak-password") return err("La contrase&ntilde;a es muy d&eacute;bil. Usa al menos 8 caracteres.");
+          if (e.code === "auth/invalid-email") return err("El correo no es v&aacute;lido.");
+          console.error(e);
+          err("No pudimos crear tu cuenta. Intenta de nuevo o contacta a soporte.");
+        });
+      }
+
+      function err(html) { var m = $("msg"); m.className = "msg msg--err"; m.innerHTML = html; }
+      function ok(html) { var m = $("msg"); m.className = "msg msg--ok"; m.innerHTML = html; }
+      function limpiarMsg() { var m = $("msg"); m.className = "msg"; m.textContent = ""; }
+      function mostrarInvalido(html) {
+        $("loading").style.display = "none";
+        $("form").style.display = "none";
+        if (html) $("invalidMsg").innerHTML = html;
+        $("invalid").style.display = "block";
+      }
+    })();
+  </script>
+</body>
+</html>
