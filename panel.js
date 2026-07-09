@@ -356,7 +356,7 @@ function _renderAppUI() {
     <div class="page-head">
       <h1>Aspirantes</h1>
       <p>Resultados de la evaluación de ingreso. Toca un aspirante para ver su detalle.</p>
-      ${state.demo ? `<div class="demo-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Datos de ejemplo · cuando conectes el kiosko aparecerán aquí los aspirantes reales</div><button class="btn btn--sm" id="btnNube" style="margin-top:10px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>Conectar a la nube (Firebase)</button>` : ""}
+      ${state.demo ? `<div class="demo-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Datos de ejemplo · aquí aparecerán los aspirantes reales cuando apliques exámenes</div>` : ""}
     </div>
     <div class="dash" id="dash"></div>
     <div class="pipeline" id="pipeline"></div>
@@ -1216,9 +1216,6 @@ function _abrirConfigUI(c, pl) {
         </div>
         <p class="ed-hint">PNG, JPG o SVG, máximo 200 KB. Se ve mejor horizontal.</p>
       </div>
-      <div class="sec-title">Conexión a la nube</div>
-      <p style="color:var(--muted);font-size:.84rem;margin-bottom:10px">Conecta tu proyecto de Firebase para guardar los datos en la nube y verlos desde cualquier dispositivo. Sin esto, todo se guarda solo en este equipo (modo demo).</p>
-      <button type="button" class="btn btn--sm" id="cfgNube"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>${window.FIREBASE_ON ? "Administrar conexión" : "Conectar a la nube (Firebase)"}</button>
       <p class="cfg-error" id="cfgErr"></p>
     </div>
     <div class="modal__foot"><button class="btn btn--ghost" data-x>Cancelar</button><button class="btn btn--primary" id="cfgSave">Guardar</button></div>
@@ -1244,7 +1241,7 @@ function _abrirConfigUI(c, pl) {
   ov.addEventListener("click", e => { if (e.target === ov) close(); });
   var _eq = $("#cfgEditQ", ov); if (_eq) _eq.addEventListener("click", abrirEditorPreguntas);
   var _eqf = $("#cfgEditQF", ov); if (_eqf) _eqf.addEventListener("click", abrirEditorPreguntasFases);
-  var _cn = $("#cfgNube", ov); if (_cn) _cn.addEventListener("click", function () { close(); abrirAsistenteNube(); });
+  var _cn = null;
 
   var modoSel = c.modo || "rapida";
   $$("#cfgModo .modo-opt", ov).forEach(b => b.addEventListener("click", () => {
