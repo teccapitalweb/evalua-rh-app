@@ -93,7 +93,7 @@
     <!-- Estado de carga inicial (validando token) -->
     <div id="loading">
       <div class="spinner"></div>
-      <p class="state">Validando tu invitaci&oacute;n&hellip;</p>
+      <p class="state" id="state">Preparando tu cuenta&hellip;</p>
     </div>
 
     <!-- Formulario de activación (oculto hasta validar el token) -->
@@ -136,32 +136,89 @@
     (function () {
       document.getElementById("year").textContent = new Date().getFullYear();
       var $ = function (id) { return document.getElementById(id); };
-      var token = new URLSearchParams(location.search).get("token");
+
+      // URL del backend en Railway (endpoint /registro).
+      var BACKEND = "https://evalua-rh-backend-production.up.railway.app";
+
+      var params = new URLSearchParams(location.search);
+      var token = params.get("token");            // viene por correo (respaldo)
+      var sessionId = params.get("session_id");   // viene del redirect de Stripe (flujo principal)
+
+      var registro = null;
 
       // Sin Firebase no se puede activar (esto solo funciona en la nube).
       if (!window.FIREBASE_ON || !window.db || !window.auth) {
         return mostrarInvalido("Este sistema a&uacute;n no est&aacute; conectado a la nube. Contacta a soporte.");
       }
-      if (!token) {
-        return mostrarInvalido("Falta el c&oacute;digo de activaci&oacute;n en el enlace.");
+
+      // De dónde sacamos el token:
+      if (token) {
+        // Flujo de RESPALDO: ya traemos el token en la URL (llegó por correo).
+        validarToken(token);
+      } else if (sessionId) {
+        // Flujo PRINCIPAL: Stripe nos redirigió con session_id. Pedimos el token al backend.
+        setEstado("Confirmando tu pago&hellip;");
+        resolverPorSesion(sessionId, 0);
+      } else {
+        mostrarInvalido("Falta el c&oacute;digo de activaci&oacute;n en el enlace.");
       }
 
-      var registro = null;
+      // Pide el token al backend usando el session_id. Reintenta si el pago
+      // aún no se confirma (el webhook de Stripe puede tardar un par de segundos).
+      function resolverPorSesion(sid, intento) {
+        var MAX = 20;         // ~20 intentos
+        var ESPERA = 1500;    // cada 1.5s -> hasta ~30s
+        fetch(BACKEND + "/registro?session_id=" + encodeURIComponent(sid))
+          .then(function (r) {
+            if (r.status === 202) {
+              // Pago aún no confirmado: reintentar.
+              if (intento < MAX) {
+                setTimeout(function () { resolverPorSesion(sid, intento + 1); }, ESPERA);
+              } else {
+                mostrarInvalido("Estamos tardando en confirmar tu pago. Revisa tu correo: te enviamos un enlace de respaldo para activar tu cuenta.");
+              }
+              return;
+            }
+            return r.json().then(function (data) {
+              if (r.ok && data && data.token) {
+                token = data.token;
+                validarToken(token);
+              } else {
+                mostrarInvalido("No pudimos confirmar tu compra. Revisa tu correo: te enviamos un enlace de respaldo para activar tu cuenta.");
+              }
+            });
+          })
+          .catch(function (e) {
+            console.error(e);
+            // Fallo de red: reintentar unas veces antes de rendirnos.
+            if (intento < MAX) {
+              setTimeout(function () { resolverPorSesion(sid, intento + 1); }, ESPERA);
+            } else {
+              mostrarInvalido("No pudimos conectar para confirmar tu pago. Revisa tu correo: te enviamos un enlace de respaldo.");
+            }
+          });
+      }
 
-      // 1) Validar el token contra registros/{token}
-      window.db.collection("registros").doc(token).get().then(function (doc) {
-        if (!doc.exists) return mostrarInvalido();
-        var d = doc.data();
-        if (d.usado) return mostrarInvalido("Este enlace ya fue usado. Entra directamente al panel con tu correo y contrase&ntilde;a.");
-        registro = d;
-        // Prellenar el correo de compra (editable por si quiere otro)
-        if (d.email) $("email").value = d.email;
-        $("loading").style.display = "none";
-        $("form").style.display = "block";
-      }).catch(function (e) {
-        console.error(e);
-        mostrarInvalido("No pudimos validar tu enlace. Revisa tu conexi&oacute;n e intenta de nuevo.");
-      });
+      // Valida el token contra registros/{token} y muestra el formulario.
+      function validarToken(tk) {
+        setEstado("Validando tu cuenta&hellip;");
+        window.db.collection("registros").doc(tk).get().then(function (doc) {
+          if (!doc.exists) return mostrarInvalido();
+          var d = doc.data();
+          if (d.usado) return mostrarInvalido("Este enlace ya fue usado. Entra directamente al panel con tu correo y contrase&ntilde;a.");
+          registro = d;
+          token = tk; // asegurar que crearCuenta use este token
+          // Prellenar el correo de compra (editable por si quiere otro)
+          if (d.email) $("email").value = d.email;
+          $("loading").style.display = "none";
+          $("form").style.display = "block";
+        }).catch(function (e) {
+          console.error(e);
+          mostrarInvalido("No pudimos validar tu enlace. Revisa tu conexi&oacute;n e intenta de nuevo.");
+        });
+      }
+
+      function setEstado(html) { var s = $("state"); if (s) s.innerHTML = html; }
 
       // 2) Crear la cuenta
       $("btn").addEventListener("click", crearCuenta);
